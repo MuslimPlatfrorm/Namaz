@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Точная Анимация Намаза</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2c2420; /* Темный фон для контраста */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+
+        .card {
+            background-color: #805946; /* Цвет фона как на референсе */
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        canvas {
+            background-color: transparent;
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+        }
+
+        .status {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #fcd34d;
+            margin: 15px 0;
+            min-height: 30px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button {
+            background-color: #fcd34d;
+            color: #805946;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            background-color: #fde68a;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Положения рук в Намазе</h2>
+        <div class="status" id="statusText">Подготовка...</div>
+        <canvas id="salahCanvas" width="500" height="480"></canvas>
+        <button id="restartBtn">Смотреть заново</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('salahCanvas');
+        const ctx = canvas.getContext('2d');
+        const statusText = document.getElementById('statusText');
+
+        // Пропорции тела (оптимизированы для реалистичных касаний)
+        const lengths = {
+            calf: 60,   // Голень
+            thigh: 60,  // Бедро
+            torso: 65,  // Туловище
+            neck: 14,   // Шея
+            uArm: 40,   // Плечо
+            lArm: 42,   // Предплечье
+            foot: 20,   // Ступня
+            head: 15    // Радиус головы
+        };
+
+        // Цветовая палитра из картинки-референса
+        const colors = {
+            pants: '#9ca3af', // Серые брюки
+            shirt: '#f3f4f6', // Светло-серая/белая рубашка
+            skin: '#f5cb90',  // Бежевая кожа
+            kufi: '#ffffff',  // Белая тюбетейка
+            arm: '#e5e7eb'    // Чуть темнее рубашки, чтобы рука выделялась поверх тела
+        };
+
+        /* Углы: 0 = Вправо, 90 = Вниз, 180 = Влево, -90/270 = Вверх */
+        const poses = [
+            {
+                name: "1. Стояние (руки по швам)",
+                dur: 1500,
+                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: 80, lArm: 80, foot: 0, headRot: 0 }
+            },
+            {
+                name: "2. Такбир (руки к ушам)",
+                dur: 2000,
+                // uArm: -30 (вверх-вправо), lArm: -120 (вверх-влево к уху)
+                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: -30, lArm: -120, foot: 0, headRot: 0 }
+            },
+            {
+                name: "3. Кыям (руки на животе)",
+                dur: 2500,
+                // Правая рука складывается поверх левой на животе
+                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: 55, lArm: 140, foot: 0, headRot: 0 }
+            },
+            {
+                name: "4. Руку' (руки на коленях)",
+                dur: 2500,
+                // Спина ровная (0), руки тянутся назад к коленям (137 градусов)
+                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: 0, neck: 0, uArm: 137, lArm: 137, foot: 0, headRot: 0 }
+            },
+            {
+                name: "5. Выпрямление",
+                dur: 1500,
+                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: 80, lArm: 80, foot: 0, headRot: 0 }
+            },
+            {
+                name: "Опускание...",
+                dur: 600, // Плавный переход вниз, чтобы не провалиться сквозь пол
+                angles: { rx: 200, ry: 420, calf: -45, thigh: -135, torso: -30, neck: -30, uArm: 60, lArm: 60, foot: 45, headRot: 0 }
+            },
+            {
+                name: "6. Суджуд (руки у лица)",
+                dur: 3000,
+                // Лоб касается пола, руки опираются на пол впереди (uArm:-30, lArm:95)
+                angles: { rx: 200, ry: 420, calf: 0, thigh: -135, torso: 20, neck: 20, uArm: -30, lArm: 95, foot: 180, headRot: 0 }
+            },
+            {
+                name: "7. Ку'уд (руки на бедрах)",
+                dur: 2500,
+                // Сидение на ногах, руки тянутся к коленям
+                angles: { rx: 200, ry: 420, calf: 0, thigh: -180, torso: -90, neck: -90, uArm: 50, lArm: 50, foot: 180, headRot: 0 }
+            },
+            {
+                name: "8. Салам Вправо",
+                dur: 1500,
+                // Поворот головы (отрисовка глаза сдвигается)
+                angles: { rx: 200, ry: 420, calf: 0, thigh: -180, torso: -90, neck: -90, uArm: 50, lArm: 50, foot: 180, headRot: 0 }
+            },
+            {
+                name: "9. Салам Влево",
+                dur: 1500,
+                angles: { rx: 200, ry: 420, calf: 0, thigh: -180, torso: -90, neck: -90, uArm: 50, lArm: 50, foot: 180, headRot: 180 }
+            }
+        ];
+
+        let timeLine = [];
+        let currentTime = 0;
+        const transDur = 700; // Длительность анимации перехода
+
+        for (let i = 0; i < poses.length; i++) {
+            let pose = poses[i];
+            let nextPose = poses[(i + 1) % poses.length];
+            
+            timeLine.push({
+                start: currentTime,
+                end: currentTime + pose.dur,
+                startAngles: pose.angles,
+                endAngles: pose.angles,
+                name: pose.name
+            });
+            currentTime += pose.dur;
+
+            timeLine.push({
+                start: currentTime,
+                end: currentTime + transDur,
+                startAngles: pose.angles,
+                endAngles: nextPose.angles,
+                name: nextPose.name,
+                isTransition: true
+            });
+            currentTime += transDur;
+        }
+        
+        const totalDuration = currentTime;
+        let initialTime = null;
+        let animationId;
+
+        // Математика
+        function lerp(start, end, t) { return start + (end - start) * t; }
+        function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+        function toRad(deg) { return deg * Math.PI / 180; }
+
+        // Отрисовка
+        function drawSkeleton(state) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Линия пола (ковер)
+            ctx.beginPath();
+            ctx.moveTo(40, 422);
+            ctx.lineTo(460, 422);
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)'; // Легкая тень под человеком
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Расчет узлов прямой кинематики
+            let ankleX = state.rx, ankleY = state.ry;
+            let kneeX = ankleX + lengths.calf * Math.cos(toRad(state.calf));
+            let kneeY = ankleY + lengths.calf * Math.sin(toRad(state.calf));
+            let pelvisX = kneeX + lengths.thigh * Math.cos(toRad(state.thigh));
+            let pelvisY = kneeY + lengths.thigh * Math.sin(toRad(state.thigh));
+            let shoulderX = pelvisX + lengths.torso * Math.cos(toRad(state.torso));
+            let shoulderY = pelvisY + lengths.torso * Math.sin(toRad(state.torso));
+            let headBaseX = shoulderX + lengths.neck * Math.cos(toRad(state.neck));
+            let headBaseY = shoulderY + lengths.neck * Math.sin(toRad(state.neck));
+            let elbowX = shoulderX + lengths.uArm * Math.cos(toRad(state.uArm));
+            let elbowY = shoulderY + lengths.uArm * Math.sin(toRad(state.uArm));
+            let wristX = elbowX + lengths.lArm * Math.cos(toRad(state.lArm));
+            let wristY = elbowY + lengths.lArm * Math.sin(toRad(state.lArm));
+            let toeX = ankleX + lengths.foot * Math.cos(toRad(state.foot));
+            let toeY = ankleY + lengths.foot * Math.sin(toRad(state.foot));
+
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 1. Рисуем ступню (Кожа)
+            ctx.strokeStyle = colors.skin;
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(ankleX, ankleY);
+            ctx.lineTo(toeX, toeY);
+            ctx.stroke();
+            // Пятка
+            ctx.fillStyle = colors.skin;
+            ctx.beginPath();
+            ctx.arc(ankleX, ankleY, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Рисуем ноги / Брюки (Серые)
+            ctx.strokeStyle = colors.pants;
+            ctx.lineWidth = 22;
+            ctx.beginPath();
+            ctx.moveTo(ankleX, ankleY);
+            ctx.lineTo(kneeX, kneeY);
+            ctx.lineTo(pelvisX, pelvisY);
+            ctx.stroke();
+
+            // 3. Рисуем туловище / Рубашка (Белая)
+            ctx.strokeStyle = colors.shirt;
+            ctx.lineWidth = 30; // Рубашка шире ног
+            ctx.beginPath();
+            ctx.moveTo(pelvisX, pelvisY + 5); // Рубашка чуть прикрывает брюки
+            ctx.lineTo(shoulderX, shoulderY);
+            ctx.stroke();
+
+            // 4. Рисуем шею (Кожа)
+            ctx.strokeStyle = colors.skin;
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(shoulderX, shoulderY);
+            ctx.lineTo(headBaseX, headBaseY);
+            ctx.stroke();
+
+            // 5. Рисуем Голову и Лицо (Кожа)
+            let headCenterX = headBaseX + lengths.head * Math.cos(toRad(state.neck));
+            let headCenterY = headBaseY + lengths.head * Math.sin(toRad(state.neck));
+            
+            ctx.fillStyle = colors.skin;
+            ctx.beginPath();
+            ctx.arc(headCenterX, headCenterY, lengths.head, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 6. Рисуем Тюбетейку / Куфи (Белая шапочка)
+            // Рисуем дугу на верхней части головы с учетом наклона шеи
+            let hatAngle = toRad(state.neck) - Math.PI/2; 
+            ctx.fillStyle = colors.kufi;
+            ctx.beginPath();
+            ctx.arc(headCenterX, headCenterY, lengths.head + 1, hatAngle - 1.5, hatAngle + 1.5);
+            ctx.fill();
+
+            // Глаз / Направление лица (с учетом поворота головы для Салама)
+            let lookDir = toRad(state.neck + (state.headRot || 0));
+            let eyeX = headCenterX + lengths.head * 0.6 * Math.cos(lookDir);
+            let eyeY = headCenterY + lengths.head * 0.6 * Math.sin(lookDir);
+            
+            // Если headRot = 180 (смотрит от нас/влево), глаз почти не виден
+            if (state.headRot < 90) {
+                ctx.fillStyle = '#4b5563'; // Темный цвет глаза
+                ctx.beginPath();
+                ctx.arc(eyeX, eyeY, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 7. Рисуем Руку / Рукав рубашки (Светло-серый, поверх тела)
+            ctx.strokeStyle = colors.arm;
+            ctx.lineWidth = 16;
+            ctx.beginPath();
+            ctx.moveTo(shoulderX, shoulderY);
+            ctx.lineTo(elbowX, elbowY);
+            ctx.lineTo(wristX, wristY);
+            ctx.stroke();
+
+            // Тень под рукавом для объема
+            ctx.strokeStyle = 'rgba(0,0,0,0.05)';
+            ctx.lineWidth = 16;
+            ctx.beginPath();
+            ctx.moveTo(shoulderX, shoulderY+2);
+            ctx.lineTo(elbowX, elbowY+2);
+            ctx.lineTo(wristX, wristY+2);
+            ctx.stroke();
+
+            // 8. Рисуем Кисть руки (Кожа)
+            ctx.fillStyle = colors.skin;
+            ctx.beginPath();
+            // Делаем овал для кисти
+            ctx.ellipse(wristX + 4 * Math.cos(toRad(state.lArm)), 
+                        wristY + 4 * Math.sin(toRad(state.lArm)), 
+                        7, 4, toRad(state.lArm), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function animate(timestamp) {
+            if (!initialTime) initialTime = timestamp;
+            
+            let t = (timestamp - initialTime) % totalDuration;
+            
+            let currentSegment = timeLine.find(seg => t >= seg.start && t < seg.end) || timeLine[timeLine.length - 1];
+
+            let rawProgress = (t - currentSegment.start) / (currentSegment.end - currentSegment.start);
+            let progress = easeInOutQuad(rawProgress);
+
+            let currentState = {};
+            for (let key in currentSegment.startAngles) {
+                let start = currentSegment.startAngles[key];
+                let end = currentSegment.endAngles[key] !== undefined ? currentSegment.endAngles[key] : start;
+                
+                // Исправление бага с интерполяцией углов, чтобы рука не крутилась через всю ось
+                if (key === 'lArm' || key === 'uArm') {
+                    let diff = end - start;
+                    while (diff < -180) diff += 360;
+                    while (diff > 180) diff -= 360;
+                    currentState[key] = start + diff * progress;
+                } else {
+                    currentState[key] = lerp(start, end, progress);
+                }
+            }
+
+            // Обновление UI текста
+            if(currentSegment.isTransition && !statusText.innerText.includes("...")) {
+                 statusText.innerText = currentSegment.name;
+            } else if (!currentSegment.isTransition && statusText.innerText !== currentSegment.name) {
+                 statusText.innerText = currentSegment.name;
+            }
+
+            drawSkeleton(currentState);
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        animationId = requestAnimationFrame(animate);
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            initialTime = null; // Сброс таймера начинает цикл заново
+        });
+
+    </script>
+</body>
+</html>
