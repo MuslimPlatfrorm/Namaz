@@ -2,385 +2,891 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Точная Анимация Намаза</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');
+
+        :root {
+            --zoom: 1;
+            --brand: #c0392b;
+            --gold: #b8891a;
+            --bg: #f5f0e8;
+            --navy: #1a2332;
+            --text: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            margin: 0;
-            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--bg);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cpolygon points='50,3 57.3,29.3 81.8,18.2 70.7,42.7 97,50 70.7,57.3 81.8,81.8 57.3,70.7 50,97 42.7,70.7 18.2,81.8 29.3,57.3 3,50 29.3,42.7 18.2,18.2 42.7,29.3' fill='none' stroke='%23b8891a' stroke-width='0.9' opacity='0.16'/%3E%3Cpolygon points='50,39 61,50 50,61 39,50' fill='none' stroke='%23b8891a' stroke-width='0.6' opacity='0.16'/%3E%3C/svg%3E");
+            color: var(--text);
+            font-size: calc(16px * var(--zoom));
+            line-height: 1.5;
+            padding-bottom: 130px;
+        }
+
+        #progress {
+            position: fixed; top: 0; left: 0;
+            height: 3px; width: 0%;
+            background: linear-gradient(90deg, var(--brand), var(--gold));
+            z-index: 9999;
+            transition: width 0.08s;
+            border-radius: 0 2px 2px 0;
+            box-shadow: 0 0 8px rgba(192,57,43,0.45);
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255,252,248,0.97);
+            min-height: 100vh;
+            box-shadow: 0 0 50px rgba(0,0,0,0.13);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a2332 0%, #2d3e52 100%);
+            padding: 15px 18px;
+            border-bottom: 2px solid var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.28);
+            animation: slideDown 0.65s cubic-bezier(0.22,1,0.36,1) both;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to   { transform: translateY(0);    opacity: 1; }
+        }
+
+        .header-title { display: flex; align-items: center; gap: 12px; }
+
+        h1 { font-size: 1.05em; font-weight: 700; color: white; line-height: 1.3; }
+        
+        .inline-logo-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #fbbf80;
+        }
+        .logo-inline {
+            width: 26px; height: 26px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            vertical-align: middle;
+        }
+
+        .rakat-badge {
+            background: rgba(255,255,255,0.12);
+            color: rgba(255,255,255,0.88);
+            font-size: 0.64em; font-weight: 600;
+            padding: 6px 11px; border-radius: 18px;
+            border: 1px solid rgba(255,255,255,0.18);
+            white-space: nowrap;
+        }
+
+        .arabic {
+            font-family: 'Amiri', serif;
+            direction: rtl; text-align: right;
+            font-size: 1.55em; line-height: 2.1;
+            font-weight: 700; margin-top: 8px;
+        }
+
+        .content { padding: 18px; }
+
+        .legend {
+            background: white;
+            padding: 14px; border-radius: 14px;
+            border: 1px solid #e5ddd0;
+            margin-bottom: 28px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            animation: fadeUp 0.75s cubic-bezier(0.22,1,0.36,1) 0.25s both;
+        }
+        .legend h2 {
+            font-size: 0.7em; color: #94a3b8;
+            text-transform: uppercase; letter-spacing: 1.2px;
+            margin-bottom: 10px;
+        }
+        .legend-items { display: flex; flex-wrap: wrap; gap: 7px; }
+        .badge {
+            font-size: 0.72em; font-weight: 700;
+            padding: 5px 11px; border-radius: 18px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        .step {
+            position: relative;
+            margin-bottom: 22px;
+            padding-left: 18px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22,1,0.36,1);
+        }
+        .step.visible { opacity: 1; transform: translateY(0); }
+        .step::before {
+            content: '';
+            position: absolute;
+            left: 29px; top: 48px; bottom: -26px;
+            width: 2px;
+            background: linear-gradient(to bottom, #cbd5e1 60%, transparent);
+            z-index: 1;
+        }
+        .step:last-child::before { display: none; }
+
+        .step-number {
+            position: absolute;
+            left: 9px; top: 0;
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #1a2332, #334155);
+            color: white;
+            border: 3px solid white;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 1.05em;
+            z-index: 2;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+            transform: scale(0);
+            transition: transform 0.5s cubic-bezier(0.34,1.8,0.64,1);
+        }
+        .step.visible .step-number { transform: scale(1); }
+
+        .card {
+            background: white;
+            margin-left: 44px;
+            border-radius: 18px;
+            padding: 18px;
+            border: 1px solid #e5ddd0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card:active {
+            transform: scale(0.984);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #f3ede5;
+            padding-bottom: 13px; margin-bottom: 13px;
+        }
+        .card-title-ru { font-size: 1.08em; font-weight: 700; color: #1e293b; }
+        .card-title-ar { font-size: 1.25em; font-weight: 700; color: #334155; }
+
+        .action-block {
+            padding: 13px;
+            border-radius: 0 11px 11px 0;
+            margin-bottom: 9px;
+            border-left: 4px solid;
+            font-size: 0.93em;
+        }
+        .action-block:last-child { margin-bottom: 0; }
+        .action-block p { margin-bottom: 7px; }
+        .action-block p:last-child { margin-bottom: 0; }
+
+        .type-shart  { background:#faf5ff; border-left-color:#a855f7; border-top:1px solid #f3e8ff; border-right:1px solid #f3e8ff; border-bottom:1px solid #f3e8ff; color:#6b21a8; }
+        .bg-shart    { background:#a855f7; }
+        .text-shart  { color:#6b21a8; }
+        .border-shart { border:1px solid #e9d5ff; background:#faf5ff; }
+
+        .type-fard   { background:#fff1f2; border-left-color:#f43f5e; border-top:1px solid #ffe4e6; border-right:1px solid #ffe4e6; border-bottom:1px solid #ffe4e6; color:#9f1239; }
+        .bg-fard     { background:#f43f5e; }
+        .text-fard   { color:#9f1239; }
+        .border-fard { border:1px solid #fecdd3; background:#fff1f2; }
+
+        .type-wajib  { background:#fffbeb; border-left-color:#f59e0b; border-top:1px solid #fef3c7; border-right:1px solid #fef3c7; border-bottom:1px solid #fef3c7; color:#92400e; }
+        .bg-wajib    { background:#f59e0b; }
+        .text-wajib  { color:#92400e; }
+        .border-wajib { border:1px solid #fde68a; background:#fffbeb; }
+
+        .type-sunnah { background:#ecfdf5; border-left-color:#10b981; border-top:1px solid #d1fae5; border-right:1px solid #d1fae5; border-bottom:1px solid #d1fae5; color:#065f46; }
+        .bg-sunnah   { background:#10b981; }
+        .text-sunnah { color:#065f46; }
+        .border-sunnah { border:1px solid #a7f3d0; background:#ecfdf5; }
+
+        /* PRAYER FIGURE WIDGET */
+        #prayer-widget {
+            position: fixed;
+            bottom: 20px; 
+            left: 15px;
+            width: 120px;
+            background: #1a2332;
+            border-radius: 18px;
+            border: 1px solid rgba(184,137,26,0.5);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            padding: 10px;
+            z-index: 500;
             display: flex;
             flex-direction: column;
             align-items: center;
-            background-color: #2c2420; /* Темный фон для контраста */
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: white;
+            gap: 6px;
         }
 
-        .card {
-            background-color: #805946; /* Цвет фона как на референсе */
-            padding: 30px;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            text-align: center;
+        #prayer-widget canvas {
             width: 100%;
-            max-width: 600px;
-            box-sizing: border-box;
-        }
-
-        h2 {
-            margin-top: 0;
-            font-size: 1.5rem;
-            color: #fff;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
-        }
-
-        canvas {
-            background-color: transparent;
-            display: block;
-            margin: 0 auto;
-            width: 100%;
-            max-width: 500px;
             height: auto;
+            display: block;
         }
 
-        .status {
-            font-size: 1.3rem;
-            font-weight: bold;
+        .pose-status {
+            font-size: 11px;
             color: #fcd34d;
-            margin: 15px 0;
-            min-height: 30px;
+            text-align: center;
+            font-weight: 700;
+            letter-spacing: 0.5px;
             text-transform: uppercase;
-            letter-spacing: 1px;
         }
 
-        button {
-            background-color: #fcd34d;
-            color: #805946;
+        /* DRAGGABLE CONTROLS */
+        .controls {
+            position: fixed;
+            top: 85px; right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 7px;
+            border-radius: 28px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            display: flex; align-items: center; gap: 4px;
+            border: 1px solid #e2e8f0;
+            z-index: 1000;
+            cursor: grab;
+            touch-action: none;
+            user-select: none; -webkit-user-select: none;
+            opacity: 0.5;
+            transition: opacity 0.3s ease, box-shadow 0.2s, transform 0.2s;
+        }
+        .controls.active-ctrl { opacity: 1; }
+        .controls.is-dragging { cursor: grabbing; box-shadow: 0 16px 40px rgba(0,0,0,0.22); transition: none; }
+
+        .btn {
+            width: 36px; height: 36px;
+            border-radius: 50%;
             border: none;
-            padding: 12px 30px;
-            border-radius: 10px;
+            background: #f1f5f9;
+            color: #334155;
+            font-weight: 700; font-size: 14px;
             cursor: pointer;
-            font-size: 1.1rem;
-            font-weight: bold;
-            margin-top: 20px;
-            transition: transform 0.1s, background-color 0.2s;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            display: flex; align-items: center; justify-content: center;
+            touch-action: manipulation;
+            transition: background 0.12s, transform 0.12s;
         }
+        .btn:active { background: #e2e8f0; transform: scale(0.88); }
+        .btn-up { background: var(--navy); color: white; display: none; }
+        body.scrolled .btn-up { display: flex; }
 
-        button:hover {
-            background-color: #fde68a;
-            transform: translateY(-2px);
-        }
+        .divider { width: 1px; height: 22px; background: #e2e8f0; }
 
-        button:active {
-            transform: translateY(0);
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(22px); }
+            to   { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <h2>Положения рук в Намазе</h2>
-        <div class="status" id="statusText">Подготовка...</div>
-        <canvas id="salahCanvas" width="500" height="480"></canvas>
-        <button id="restartBtn">Смотреть заново</button>
+<div id="progress"></div>
+
+<div class="container">
+
+    <div class="header">
+        <div class="header-title">
+            <h1>Молитва по<br>
+                <span class="inline-logo-wrap">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAACXBIWXMAAAsTAAALEwEAmpwYAAAFNUlEQVR4nO2XaXBUVRSG/13IQrYQSCCEsDckgBCyEEAERa2uFAt2HLTWsZ2p1bGVwXbGUm2ZTh21to7Vv3bs2LHWlupY7TgVHRBEbEHYQgwhZE/InhDImk3Inve+m3wTEshGjDPT58yZzJ2bd9/9nXO+e+499z5CCCEzT21x39H1D829vbh0dI099lZ3W+R80D7kS04G4uF05L700oU92+f0T73P9s4O+w1NTS6L1zccC2Uj/67Oq53wVnd7j2yJv8V10j407Z1tS3vTj1AoxIknY5qbm2lra6Ojo4OOjg7q6+vxeDxkZWVRUFDAkiVLcDqdtkQiYY1EIrX9aX+P92eP0d+a+pI2lS723D3F1r8x12m1tLSE3t5ehBDcdtttBAIB/H4/Hk+EtpPdvPhC2TUtLywsJC8vD7vdTkFBAfPnz+f++++noKCgoL+/v8EwDJ4//8Wf/Wl/j/dn90vI3r17mTFjBkIInDNOc/JUIytXlmOxWLBarVffYRiGw2p9n57eVmpqlqFpGhaLhc7OTjQa8fmq+w0jXnZ1/S/t7fF+LCR84cKFZGVloR/y0NLSSmVFOfF4HLvdTlxLcfR4H1arlfS0dBYWZ1FTU0NnZyf5+fmMjo7S1dXFH+c+GzCM+P3dF+/T/l+f61z2Z2yEEOTk5BEOhwkEgjz2aBUFBfmEY+AfcbN+/dPMnl1AKp0hHscVn4HdbicvL4/ZxfksXbyIVavup76+ng0bNpAxbRoVFVmXbHZyBgcH+/S//R/t/2XzV5139y0mG2EYBnv37iUvL49sV44lI2MaQgiEYXD58mWGh4fZtPEx0tKmMzg8zOmG0/x16izn6xtQFIWZ2dNYvvRWli9fxsKifAoK8rBardsDgcDl3bt3Y7VamTNnziO2tGmfqIpo7G/H80XIvn378Hg8ZGVlEQ6HWbx4MfX19RBCkKZpCCE431BPS2srQgiaW9pQFMXXqqqo1mpxe/3sO3gIVVWZMqWQtWsfoLCwANM0bY2NjcRiMVRVTdy6deuztmkLflRVcX8yEDwzEEh99aWf/w77s2a2oVCIkpISTNNECMHOnTtxuVxoGgRDAVxZFjStHCGEdl2zI4RIxOOUrVwNQG3tWkKhEJcuXaKmppY1azbwXW0tH6yvIRGPMTg4SCKRQNO0tZWVlQeEEOUqIj8RkK/1B/w1/f3+b/VfA2yEEAwMDGA2mwkEAtx8882EQkFiw6fo849y711rEEIgBPiH4vxy4hRlZavIcpkwDIMTJ05QUlLCmjVruP322y2tra0dZWVlhTbb9IOqItYlAvI3/QE1EgnV+f1Btz+bY2xsnE+2q6+vR1EU2tvaeGLT00ihcE6H8Q95GBjoI8tlxjSNxPr16xGEqK+vB0BRFAKBAIIQl9y7ZzPtdjshv7/ZMAxS2eA/M3v2bM6ePQugz50756usrKzQNO0p0zR3CSHmCiGylYmK7I9EIl6v1zsWjUYdExPj450xN8/UxsXFReS6XCxdspT/u/s8HgxTYKqK/uHHF1cJIaj0emltbUVV1Zl2u/2gECLr9/u/7e3t/f2KkL7m5mYEQtiEEDoAqqpW5ObmdqkqXyUS8uH4r03oQ28oFNq0f98+rFbr2ZUrV+43TfP5RCJhX7JkiUNV1X0DAwMPb1u3298hQ7958+ZNR2lpqf2hhx7avX//fnw+H6WlpfaamprKRCJxdHBw8JHu7u6f7Hb7d7qul173S1AqlUJRFI+qqo7y8nL7vn37cO0t29vT0/NT16n6WysrK0vC4fDThmHsu7bN12uD98jISNrr9aZFIpEtnx7efzCVSt0+1j/g1TRthWmaL/r9/o0Anx3esyuRSOwdHhq8T1GUA11dXd9v/fTwp0KIOgBVVSs9Hk/a2NjYo16vt8w0zb8B5K3J/Qp4rGkAAAAASUVORK5CYII=" alt="Logo" class="logo-inline" onerror="this.style.display='none'">
+                    ханбалитскому мазхабу
+                </span>
+            </h1>
+        </div>
+        <div class="rakat-badge">2 ракаата</div>
     </div>
 
-    <script>
-        const canvas = document.getElementById('salahCanvas');
-        const ctx = canvas.getContext('2d');
-        const statusText = document.getElementById('statusText');
+    <div class="content">
 
-        // Пропорции тела (оптимизированы для реалистичных касаний)
-        const lengths = {
-            calf: 60,   // Голень
-            thigh: 60,  // Бедро
-            torso: 65,  // Туловище
-            neck: 14,   // Шея
-            uArm: 40,   // Плечо
-            lArm: 42,   // Предплечье
-            foot: 20,   // Ступня
-            head: 15    // Радиус головы
-        };
+        <div class="legend reveal">
+            <h2>Статусы действий</h2>
+            <div class="legend-items">
+                <div class="badge border-shart text-shart"><span class="dot bg-shart"></span> Условие</div>
+                <div class="badge border-fard text-fard"><span class="dot bg-fard"></span> Столп</div>
+                <div class="badge border-wajib text-wajib"><span class="dot bg-wajib"></span> Обязательное</div>
+                <div class="badge border-sunnah text-sunnah"><span class="dot bg-sunnah"></span> Желательное</div>
+            </div>
+        </div>
 
-        // Цветовая палитра из картинки-референса
-        const colors = {
-            pants: '#9ca3af', // Серые брюки
-            shirt: '#f3f4f6', // Светло-серая/белая рубашка
-            skin: '#f5cb90',  // Бежевая кожа
-            kufi: '#ffffff',  // Белая тюбетейка
-            arm: '#e5e7eb'    // Чуть темнее рубашки, чтобы рука выделялась поверх тела
-        };
+        <div class="step-card-wrapper step reveal" data-posture="qiyam" data-label="Кыям">
+            <div class="step-number">1</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Намерение</div>
+                    <div class="card-title-ar arabic">النِّيَّةُ</div>
+                </div>
+                <div class="action-block type-shart">
+                    <p>Намерение совершить обязательную молитву ради Аллаха.</p>
+                    <p>Намерение не произносим вслух.</p>
+                </div>
+            </div>
+        </div>
 
-        /* Углы: 0 = Вправо, 90 = Вниз, 180 = Влево, -90/270 = Вверх */
-        const poses = [
-            {
-                name: "1. Стояние (руки по швам)",
-                dur: 1500,
-                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: 80, lArm: 80, foot: 0, headRot: 0 }
-            },
-            {
-                name: "2. Такбир (руки к ушам)",
-                dur: 2000,
-                // uArm: -30 (вверх-вправо), lArm: -120 (вверх-влево к уху)
-                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: -30, lArm: -120, foot: 0, headRot: 0 }
-            },
-            {
-                name: "3. Кыям (руки на животе)",
-                dur: 2500,
-                // Правая рука складывается поверх левой на животе
-                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: 55, lArm: 140, foot: 0, headRot: 0 }
-            },
-            {
-                name: "4. Руку' (руки на коленях)",
-                dur: 2500,
-                // Спина ровная (0), руки тянутся назад к коленям (137 градусов)
-                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: 0, neck: 0, uArm: 137, lArm: 137, foot: 0, headRot: 0 }
-            },
-            {
-                name: "5. Выпрямление",
-                dur: 1500,
-                angles: { rx: 200, ry: 420, calf: -90, thigh: -90, torso: -90, neck: -90, uArm: 80, lArm: 80, foot: 0, headRot: 0 }
-            },
-            {
-                name: "Опускание...",
-                dur: 600, // Плавный переход вниз, чтобы не провалиться сквозь пол
-                angles: { rx: 200, ry: 420, calf: -45, thigh: -135, torso: -30, neck: -30, uArm: 60, lArm: 60, foot: 45, headRot: 0 }
-            },
-            {
-                name: "6. Суджуд (руки у лица)",
-                dur: 3000,
-                // Лоб касается пола, руки опираются на пол впереди (uArm:-30, lArm:95)
-                angles: { rx: 200, ry: 420, calf: 0, thigh: -135, torso: 20, neck: 20, uArm: -30, lArm: 95, foot: 180, headRot: 0 }
-            },
-            {
-                name: "7. Ку'уд (руки на бедрах)",
-                dur: 2500,
-                // Сидение на ногах, руки тянутся к коленям
-                angles: { rx: 200, ry: 420, calf: 0, thigh: -180, torso: -90, neck: -90, uArm: 50, lArm: 50, foot: 180, headRot: 0 }
-            },
-            {
-                name: "8. Салам Вправо",
-                dur: 1500,
-                // Поворот головы (отрисовка глаза сдвигается)
-                angles: { rx: 200, ry: 420, calf: 0, thigh: -180, torso: -90, neck: -90, uArm: 50, lArm: 50, foot: 180, headRot: 0 }
-            },
-            {
-                name: "9. Салам Влево",
-                dur: 1500,
-                angles: { rx: 200, ry: 420, calf: 0, thigh: -180, torso: -90, neck: -90, uArm: 50, lArm: 50, foot: 180, headRot: 180 }
-            }
-        ];
+        <div class="step-card-wrapper step reveal" data-posture="takbir" data-label="Такбир">
+            <div class="step-number">2</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Вступительный такбир</div>
+                    <div class="card-title-ar arabic">تَكْبِيرُ الإحْرَامِ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Поворот к кибле в положении стояния (الْقِيَامُ) и произнесение такбира.</p>
+                    <div class="arabic text-fard">اللَّـٰهُ أَكْبَرُ</div>
+                </div>
+                <div class="action-block type-sunnah">
+                    <p>Поднятие рук до уровня плеч или мочек ушей.</p>
+                    <p>Затем правую руку ставим на левую.</p>
+                </div>
+            </div>
+        </div>
 
-        let timeLine = [];
-        let currentTime = 0;
-        const transDur = 700; // Длительность анимации перехода
+        <div class="step-card-wrapper step reveal" data-posture="qiyam" data-label="Кыям">
+            <div class="step-number">3</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Дуа аль-Истифтах</div>
+                    <div class="card-title-ar arabic">دُعَاءُ الاسْتِفْتَاحِ</div>
+                </div>
+                <div class="action-block type-sunnah">
+                    <div class="arabic text-sunnah">سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، وَتَبَارَكَ اسْمُكَ، وَتَعَالَى جَدُّكَ، وَلَا إِلَهَ غَيْرُكَ</div>
+                </div>
+            </div>
+        </div>
 
-        for (let i = 0; i < poses.length; i++) {
-            let pose = poses[i];
-            let nextPose = poses[(i + 1) % poses.length];
-            
-            timeLine.push({
-                start: currentTime,
-                end: currentTime + pose.dur,
-                startAngles: pose.angles,
-                endAngles: pose.angles,
-                name: pose.name
-            });
-            currentTime += pose.dur;
+        <div class="step-card-wrapper step reveal" data-posture="qiyam" data-label="Кыям">
+            <div class="step-number">4</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Чтение Аль-Фатихи</div>
+                    <div class="card-title-ar arabic">سُورَةُ الْفَاتِحَةِ</div>
+                </div>
+                <div class="action-block type-sunnah">
+                    <div class="arabic text-sunnah" style="font-size:1.1em;">۝١ بِسْمِ اللَّـٰهِ الرَّحْمَنِ الرَّحِيمِ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <div class="arabic text-fard" style="font-size:1.1em;">
+                        <div>۝٢ الْحَمْدُ لِلَّـٰهِ رَبِّ الْعَالَمِينَ</div>
+                        <div>۝٣ الرَّحْمَنِ الرَّحِيمِ</div>
+                        <div>۝٤ مَالِكِ يَوْمِ الدِّينِ</div>
+                        <div>۝٥ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ</div>
+                        <div>۝٦ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ</div>
+                        <div>۝٧ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ</div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-            timeLine.push({
-                start: currentTime,
-                end: currentTime + transDur,
-                startAngles: pose.angles,
-                endAngles: nextPose.angles,
-                name: nextPose.name,
-                isTransition: true
-            });
-            currentTime += transDur;
+        <div class="step-card-wrapper step reveal" data-posture="qiyam" data-label="Кыям">
+            <div class="step-number">5</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Дополнительная сура</div>
+                    <div class="card-title-ar arabic">قِرَاءَةُ سُّورَةٍ</div>
+                </div>
+                <div class="action-block type-sunnah">
+                    <p style="font-size:0.8em; text-transform:uppercase; font-weight:800; opacity:0.7;">Например, сура «Аль-Кавсар»</p>
+                    <div class="arabic text-sunnah" style="font-size:1.1em;">
+                        <div>۝١ إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ</div>
+                        <div>۝٢ فَصَلِّ لِرَبِّكَ وَانْحَرْ</div>
+                        <div>۝٣ إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="takbir" data-label="Такбир">
+            <div class="step-number">6</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Такбир перехода</div>
+                    <div class="card-title-ar arabic">تَكْبِيرُ الِانْتِقَالِ</div>
+                </div>
+                <div class="action-block type-wajib">
+                    <div class="arabic text-wajib">اللَّـٰهُ أَكْبَرُ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="ruku" data-label="Руку'">
+            <div class="step-number">7</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Поясной поклон</div>
+                    <div class="card-title-ar arabic">الرُّكُوعُ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Совершение поясного поклона.</p>
+                </div>
+                <div class="action-block type-wajib">
+                    <p style="font-size:0.9em; opacity:0.8;">Произнесение слов:</p>
+                    <div class="arabic text-wajib">سُبْحَانَ رَبِّيَ الْعَظِيمِ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="stand" data-label="Выпрямление">
+            <div class="step-number">8</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Выпрямление</div>
+                    <div class="card-title-ar arabic">الِاعْتِدَالُ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Выпрямление с поясного поклона.</p>
+                </div>
+                <div class="action-block type-wajib">
+                    <p style="font-size:0.9em; opacity:0.8;">Произнесение слов:</p>
+                    <div class="arabic text-wajib" style="margin-bottom:10px;">سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ</div>
+                    <p style="font-size:0.8em; background:rgba(255,255,255,0.6); padding:8px; border-radius:6px; margin-bottom:10px; border:1px solid #fde68a;">Обязательно для имама и молящегося в одиночку.</p>
+                    <p style="font-size:0.9em; opacity:0.8;">Затем произносим:</p>
+                    <div class="arabic text-wajib">رَبَّنَا وَلَكَ الْحَمْدُ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="stand" data-label="Выпрямление">
+            <div class="step-number">9</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Такбир перехода</div>
+                    <div class="card-title-ar arabic">تَّكْبِيرُ الِانْتِقَالِ</div>
+                </div>
+                <div class="action-block type-wajib">
+                    <div class="arabic text-wajib">اللَّـٰهُ أَكْبَرُ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sujud" data-label="Суджуд">
+            <div class="step-number">10</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Земной поклон</div>
+                    <div class="card-title-ar arabic">السُّجُودُ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Совершение земного поклона. Колени ➔ ладони ➔ лоб и нос.</p>
+                    <p>Касаются 7 частей: лоб/нос, 2 ладони, 2 колена, пальцы ног.</p>
+                </div>
+                <div class="action-block type-wajib">
+                    <p style="font-size:0.9em; opacity:0.8;">Произнесение слов:</p>
+                    <div class="arabic text-wajib">سُبْحَانَ رَبِّيَ الْأَعْلَى</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sit" data-label="Ку'уд">
+            <div class="step-number">11</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Такбир перехода</div>
+                    <div class="card-title-ar arabic">تَّكْبِيرُ الِانْتِقَالِ</div>
+                </div>
+                <div class="action-block type-wajib">
+                    <div class="arabic text-wajib">اللَّـٰهُ أَكْبَرُ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sit" data-label="Ку'уд">
+            <div class="step-number">12</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Сидение</div>
+                    <div class="card-title-ar arabic">القَعُودُ بَيْنَ السَّجْدَتَيْنِ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Сидение между двумя земными поклонами.</p>
+                </div>
+                <div class="action-block type-wajib">
+                    <p style="font-size:0.9em; opacity:0.8;">Произнесение слов:</p>
+                    <div class="arabic text-wajib">رَبِّ اغْفِرْ لِي</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sit" data-label="Ку'уд">
+            <div class="step-number">13</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Такбир перехода</div>
+                    <div class="card-title-ar arabic">تَّكْبِيرُ الِانْتِقَالِ</div>
+                </div>
+                <div class="action-block type-wajib">
+                    <div class="arabic text-wajib">اللَّـٰهُ أَكْبَرُ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sujud" data-label="Суджуд">
+            <div class="step-number">14</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Второй суджуд</div>
+                    <div class="card-title-ar arabic">السُّجُودُ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Повторение земного поклона.</p>
+                </div>
+                <div class="action-block type-wajib">
+                    <p style="font-size:0.9em; opacity:0.8;">Произнесение слов:</p>
+                    <div class="arabic text-wajib">سُبْحَانَ رَبِّيَ الْأَعْلَى</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="stand" data-label="Выпрямление">
+            <div class="step-number">15</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Такбир перехода</div>
+                    <div class="card-title-ar arabic">تَّكْبِيرُ الِانْتِقَالِ</div>
+                </div>
+                <div class="action-block type-wajib">
+                    <div class="arabic text-wajib">اللَّـٰهُ أَكْبَرُ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="qiyam" data-label="Кыям">
+            <div class="step-number">16</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Вставание</div>
+                    <div class="card-title-ar arabic">القِيَامُ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Встаем и повторяем все вышеописанные действия (начиная с чтения суры Аль-Фатиха) до сидения на Последний Ташаххуд.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sit" data-label="Ташаххуд">
+            <div class="step-number">17</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Последний ташаххуд</div>
+                    <div class="card-title-ar arabic">التَّشَهُّدُ الْأَخِيرُ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Сидение и произнесение слов ташаххуда.</p>
+                    <div class="arabic text-fard" style="font-size:1.15em;">
+                        التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ.<br>
+                        السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ.<br>
+                        السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ.<br>
+                        أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sit" data-label="Салават">
+            <div class="step-number">18</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Салават на пророка</div>
+                    <div class="card-title-ar arabic">صَلَوَاتٌ عَلَى النَّبِيِّ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p>Произнесение салаватов (Салават Ибрахимия).</p>
+                    <div class="arabic text-fard" style="font-size:1.1em;">
+                        اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ.<br>
+                        اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="sit" data-label="Дуа">
+            <div class="step-number">19</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Мольба (Дуа)</div>
+                    <div class="card-title-ar arabic">دُعَاءٌ</div>
+                </div>
+                <div class="action-block type-sunnah">
+                    <p>Произнесение любой дозволенной мольбы (дуа) перед приветствием.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-card-wrapper step reveal" data-posture="salam" data-label="Салам">
+            <div class="step-number">20</div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title-ru">Приветствие</div>
+                    <div class="card-title-ar arabic">التَّسْلِيمُ</div>
+                </div>
+                <div class="action-block type-fard">
+                    <p style="font-size:0.9em; opacity:0.8;">Синхронно с поворотом направо:</p>
+                    <div class="arabic text-fard">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ</div>
+                </div>
+                <div class="action-block type-sunnah">
+                    <p style="font-size:0.9em; opacity:0.8;">Синхронно с поворотом налево:</p>
+                    <div class="arabic text-sunnah">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div id="prayer-widget">
+    <canvas id="salahCanvas" width="160" height="160"></canvas>
+    <div class="pose-status" id="poseStatus">قيام</div>
+</div>
+
+<div class="controls" id="ctrl">
+    <button class="btn" id="zoomOut">A−</button>
+    <div class="divider"></div>
+    <button class="btn" id="zoomIn">A+</button>
+    <div class="divider" id="upDiv" style="display:none;"></div>
+    <button class="btn btn-up" id="upBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
+</div>
+
+<script>
+/* ── ZOOM ── */
+let zoom = 1;
+document.getElementById('zoomOut').addEventListener('click', () => setZoom(zoom - 0.1));
+document.getElementById('zoomIn').addEventListener('click',  () => setZoom(zoom + 0.1));
+function setZoom(v) {
+    zoom = Math.max(0.5, Math.min(2.5, v));
+    document.documentElement.style.setProperty('--zoom', zoom);
+}
+
+/* ── UP BUTTON ── */
+document.getElementById('upBtn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+/* ── PROGRESS BAR ── */
+const progressEl = document.getElementById('progress');
+const upDiv = document.getElementById('upDiv');
+window.addEventListener('scroll', () => {
+    const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+    progressEl.style.width = Math.min(pct, 100) + '%';
+    if (window.scrollY > 300) {
+        document.body.classList.add('scrolled');
+        upDiv.style.display = 'block';
+    } else {
+        document.body.classList.remove('scrolled');
+        upDiv.style.display = 'none';
+    }
+}, { passive: true });
+
+/* ── STEP REVEAL ── */
+const steps = document.querySelectorAll('.step');
+const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+        if(e.isIntersecting){ e.target.classList.add('visible'); e.target.style.transitionDelay = '0s'; }
+    });
+}, { threshold: 0.22, rootMargin: '0px 0px -15% 0px' });
+steps.forEach((s, i) => { if(i < 7) s.style.transitionDelay = (i * 0.07) + 's'; io.observe(s); });
+
+/* ── DRAGGABLE CONTROLS ── */
+const ctrl = document.getElementById('ctrl');
+let dragging = false, offX = 0, offY = 0, fadeTimeout;
+
+function wakeCtrl() {
+    ctrl.classList.add('active-ctrl');
+    clearTimeout(fadeTimeout);
+    fadeTimeout = setTimeout(() => {
+        if (!dragging) ctrl.classList.remove('active-ctrl');
+    }, 1000); 
+}
+
+ctrl.addEventListener('mousedown', wakeCtrl);
+ctrl.addEventListener('touchstart', wakeCtrl, { passive: true });
+document.addEventListener('mousemove', wakeCtrl);
+document.addEventListener('touchmove', wakeCtrl, { passive: true });
+wakeCtrl();
+
+function startDrag(e){ 
+    if(e.target.closest('button')) return; 
+    dragging = true; 
+    ctrl.classList.add('is-dragging'); 
+    wakeCtrl();
+    const t = e.touches ? e.touches[0] : e; 
+    const r = ctrl.getBoundingClientRect(); 
+    offX = t.clientX - r.left; 
+    offY = t.clientY - r.top; 
+    ctrl.style.transition = 'none';
+}
+function moveDrag(e){ 
+    if(!dragging) return; 
+    wakeCtrl();
+    const t = e.touches ? e.touches[0] : e; 
+    let nx = t.clientX - offX, ny = t.clientY - offY; 
+    nx = Math.max(5, Math.min(window.innerWidth - ctrl.offsetWidth - 5, nx)); 
+    ny = Math.max(5, Math.min(window.innerHeight - ctrl.offsetHeight - 5, ny)); 
+    ctrl.style.left = nx + 'px'; 
+    ctrl.style.top = ny + 'px'; 
+    ctrl.style.right = 'auto'; 
+    ctrl.style.bottom = 'auto'; 
+    if (e.cancelable) e.preventDefault();
+}
+function endDrag(){ 
+    if (!dragging) return;
+    dragging = false; 
+    ctrl.style.transition = 'opacity 0.3s ease, transform 0.2s';
+    setTimeout(() => ctrl.classList.remove('is-dragging'), 50); 
+    wakeCtrl();
+}
+ctrl.addEventListener('mousedown', startDrag);
+ctrl.addEventListener('touchstart', startDrag, { passive: false });
+document.addEventListener('mousemove', moveDrag, { passive: false });
+document.addEventListener('touchmove', moveDrag, { passive: false });
+document.addEventListener('mouseup', endDrag);
+document.addEventListener('touchend', endDrag);
+
+/* ── PRAYER CANVAS ANIMATION ── */
+const canvas = document.getElementById('salahCanvas');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('poseStatus');
+
+const L = { calf:38, thigh:38, torso:42, neck:9, uArm:26, lArm:28, foot:14, head:10 };
+const colors = { pants:'#4b5563', shirt:'#e5e7eb', skin:'#f5cb90', kufi:'#ffffff', arm:'#d1d5db' };
+
+/* ИСПРАВЛЕНИЯ:
+   - Руки сложены ровно на животе спереди (uArm: 45, lArm: 135).
+   - Голова смотрит ровно вперед (добавлено смещение +90° к глазу в логике отрисовки).
+*/
+const poses = {
+    qiyam:  { rx:55, ry:140, calf:-90, thigh:-90, torso:-90, neck:-90, uArm:45, lArm:135, foot:0, headRot:0 },
+    takbir: { rx:55, ry:140, calf:-90, thigh:-90, torso:-90, neck:-90, uArm:-35, lArm:-120, foot:0, headRot:0 },
+    ruku:   { rx:55, ry:140, calf:-90, thigh:-90, torso:0, neck:0, uArm:137, lArm:137, foot:0, headRot:0 },
+    stand:  { rx:55, ry:140, calf:-90, thigh:-90, torso:-90, neck:-90, uArm:80, lArm:80, foot:0, headRot:0 },
+    sujud:  { rx:55, ry:140, calf:0, thigh:-130, torso:20, neck:20, uArm:-30, lArm:95, foot:180, headRot:0 },
+    sit:    { rx:55, ry:140, calf:0, thigh:-178, torso:-90, neck:-90, uArm:50, lArm:50, foot:180, headRot:0 },
+    salam:  { rx:55, ry:140, calf:0, thigh:-178, torso:-90, neck:-90, uArm:50, lArm:50, foot:180, headRot:-35 }
+};
+
+let currentAngles = { ...poses.qiyam };
+let targetAngles = { ...poses.qiyam };
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerpAngle(a, b, t) {
+    let diff = b - a;
+    while (diff < -180) diff += 360;
+    while (diff > 180) diff -= 360;
+    return a + diff * t;
+}
+function rad(d) { return d * Math.PI / 180; }
+
+function drawFigure(s) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const aX = s.rx, aY = s.ry;
+    const kX = aX + L.calf * Math.cos(rad(s.calf)), kY = aY + L.calf * Math.sin(rad(s.calf));
+    const pX = kX + L.thigh * Math.cos(rad(s.thigh)), pY = kY + L.thigh * Math.sin(rad(s.thigh));
+    const shX = pX + L.torso * Math.cos(rad(s.torso)), shY = pY + L.torso * Math.sin(rad(s.torso));
+    const hbX = shX + L.neck * Math.cos(rad(s.neck)), hbY = shY + L.neck * Math.sin(rad(s.neck));
+    const elX = shX + L.uArm * Math.cos(rad(s.uArm)), elY = shY + L.uArm * Math.sin(rad(s.uArm));
+    const wrX = elX + L.lArm * Math.cos(rad(s.lArm)), wrY = elY + L.lArm * Math.sin(rad(s.lArm));
+    const toeX = aX + L.foot * Math.cos(rad(s.foot)), toeY = aY + L.foot * Math.sin(rad(s.foot));
+    const hdX = hbX + L.head * Math.cos(rad(s.neck)), hdY = hbY + L.head * Math.sin(rad(s.neck));
+
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    // floor line
+    ctx.beginPath(); ctx.moveTo(5, 143); ctx.lineTo(155, 143);
+    ctx.strokeStyle = 'rgba(184,137,26,0.3)'; ctx.lineWidth = 3; ctx.stroke();
+
+    // foot
+    ctx.strokeStyle = colors.skin; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(aX, aY); ctx.lineTo(toeX, toeY); ctx.stroke();
+
+    // legs
+    ctx.strokeStyle = colors.pants; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(aX, aY); ctx.lineTo(kX, kY); ctx.lineTo(pX, pY); ctx.stroke();
+
+    // torso
+    ctx.strokeStyle = colors.shirt; ctx.lineWidth = 20;
+    ctx.beginPath(); ctx.moveTo(pX, pY+3); ctx.lineTo(shX, shY); ctx.stroke();
+
+    // neck
+    ctx.strokeStyle = colors.skin; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hbX, hbY); ctx.stroke();
+
+    // head
+    ctx.fillStyle = colors.skin;
+    ctx.beginPath(); ctx.arc(hdX, hdY, L.head, 0, Math.PI*2); ctx.fill();
+
+    // kufi
+    const ha = rad(s.neck) - Math.PI/2;
+    ctx.fillStyle = colors.kufi;
+    ctx.beginPath(); ctx.arc(hdX, hdY, L.head+1, ha-1.5, ha+1.5); ctx.fill();
+
+    // ИСПРАВЛЕНИЕ ГЛАЗА: Добавлено смещение +90°, теперь смотрит не в небо, а ровно вперед
+    const lookA = rad(s.neck + 90 + (s.headRot||0));
+    const eyeX = hdX + L.head * 0.7 * Math.cos(lookA), eyeY = hdY + L.head * 0.7 * Math.sin(lookA);
+    if (Math.abs(s.headRot||0) < 100) {
+        ctx.fillStyle = '#374151';
+        ctx.beginPath(); ctx.arc(eyeX, eyeY, 1.5, 0, Math.PI*2); ctx.fill();
+    }
+
+    // arm (Рисуется в самом конце, чтобы явно быть спереди поверх тела)
+    ctx.strokeStyle = colors.arm; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(elX, elY); ctx.lineTo(wrX, wrY); ctx.stroke();
+
+    // hand
+    ctx.fillStyle = colors.skin;
+    ctx.beginPath();
+    ctx.ellipse(wrX+3*Math.cos(rad(s.lArm)), wrY+3*Math.sin(rad(s.lArm)), 5, 3, rad(s.lArm), 0, Math.PI*2);
+    ctx.fill();
+}
+
+function renderLoop() {
+    for (const key in targetAngles) {
+        if (['uArm', 'lArm', 'calf', 'thigh', 'torso', 'neck', 'foot', 'headRot'].includes(key)) {
+            currentAngles[key] = lerpAngle(currentAngles[key], targetAngles[key], 0.08);
+        } else {
+            currentAngles[key] = lerp(currentAngles[key], targetAngles[key], 0.08);
         }
-        
-        const totalDuration = currentTime;
-        let initialTime = null;
-        let animationId;
+    }
+    drawFigure(currentAngles);
+    requestAnimationFrame(renderLoop);
+}
 
-        // Математика
-        function lerp(start, end, t) { return start + (end - start) * t; }
-        function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
-        function toRad(deg) { return deg * Math.PI / 180; }
+requestAnimationFrame(renderLoop);
 
-        // Отрисовка
-        function drawSkeleton(state) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            // Линия пола (ковер)
-            ctx.beginPath();
-            ctx.moveTo(40, 422);
-            ctx.lineTo(460, 422);
-            ctx.strokeStyle = 'rgba(0,0,0,0.15)'; // Легкая тень под человеком
-            ctx.lineWidth = 6;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-
-            // Расчет узлов прямой кинематики
-            let ankleX = state.rx, ankleY = state.ry;
-            let kneeX = ankleX + lengths.calf * Math.cos(toRad(state.calf));
-            let kneeY = ankleY + lengths.calf * Math.sin(toRad(state.calf));
-            let pelvisX = kneeX + lengths.thigh * Math.cos(toRad(state.thigh));
-            let pelvisY = kneeY + lengths.thigh * Math.sin(toRad(state.thigh));
-            let shoulderX = pelvisX + lengths.torso * Math.cos(toRad(state.torso));
-            let shoulderY = pelvisY + lengths.torso * Math.sin(toRad(state.torso));
-            let headBaseX = shoulderX + lengths.neck * Math.cos(toRad(state.neck));
-            let headBaseY = shoulderY + lengths.neck * Math.sin(toRad(state.neck));
-            let elbowX = shoulderX + lengths.uArm * Math.cos(toRad(state.uArm));
-            let elbowY = shoulderY + lengths.uArm * Math.sin(toRad(state.uArm));
-            let wristX = elbowX + lengths.lArm * Math.cos(toRad(state.lArm));
-            let wristY = elbowY + lengths.lArm * Math.sin(toRad(state.lArm));
-            let toeX = ankleX + lengths.foot * Math.cos(toRad(state.foot));
-            let toeY = ankleY + lengths.foot * Math.sin(toRad(state.foot));
-
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-
-            // 1. Рисуем ступню (Кожа)
-            ctx.strokeStyle = colors.skin;
-            ctx.lineWidth = 10;
-            ctx.beginPath();
-            ctx.moveTo(ankleX, ankleY);
-            ctx.lineTo(toeX, toeY);
-            ctx.stroke();
-            // Пятка
-            ctx.fillStyle = colors.skin;
-            ctx.beginPath();
-            ctx.arc(ankleX, ankleY, 5, 0, Math.PI * 2);
-            ctx.fill();
-
-            // 2. Рисуем ноги / Брюки (Серые)
-            ctx.strokeStyle = colors.pants;
-            ctx.lineWidth = 22;
-            ctx.beginPath();
-            ctx.moveTo(ankleX, ankleY);
-            ctx.lineTo(kneeX, kneeY);
-            ctx.lineTo(pelvisX, pelvisY);
-            ctx.stroke();
-
-            // 3. Рисуем туловище / Рубашка (Белая)
-            ctx.strokeStyle = colors.shirt;
-            ctx.lineWidth = 30; // Рубашка шире ног
-            ctx.beginPath();
-            ctx.moveTo(pelvisX, pelvisY + 5); // Рубашка чуть прикрывает брюки
-            ctx.lineTo(shoulderX, shoulderY);
-            ctx.stroke();
-
-            // 4. Рисуем шею (Кожа)
-            ctx.strokeStyle = colors.skin;
-            ctx.lineWidth = 10;
-            ctx.beginPath();
-            ctx.moveTo(shoulderX, shoulderY);
-            ctx.lineTo(headBaseX, headBaseY);
-            ctx.stroke();
-
-            // 5. Рисуем Голову и Лицо (Кожа)
-            let headCenterX = headBaseX + lengths.head * Math.cos(toRad(state.neck));
-            let headCenterY = headBaseY + lengths.head * Math.sin(toRad(state.neck));
-            
-            ctx.fillStyle = colors.skin;
-            ctx.beginPath();
-            ctx.arc(headCenterX, headCenterY, lengths.head, 0, Math.PI * 2);
-            ctx.fill();
-
-            // 6. Рисуем Тюбетейку / Куфи (Белая шапочка)
-            // Рисуем дугу на верхней части головы с учетом наклона шеи
-            let hatAngle = toRad(state.neck) - Math.PI/2; 
-            ctx.fillStyle = colors.kufi;
-            ctx.beginPath();
-            ctx.arc(headCenterX, headCenterY, lengths.head + 1, hatAngle - 1.5, hatAngle + 1.5);
-            ctx.fill();
-
-            // Глаз / Направление лица (с учетом поворота головы для Салама)
-            let lookDir = toRad(state.neck + (state.headRot || 0));
-            let eyeX = headCenterX + lengths.head * 0.6 * Math.cos(lookDir);
-            let eyeY = headCenterY + lengths.head * 0.6 * Math.sin(lookDir);
-            
-            // Если headRot = 180 (смотрит от нас/влево), глаз почти не виден
-            if (state.headRot < 90) {
-                ctx.fillStyle = '#4b5563'; // Темный цвет глаза
-                ctx.beginPath();
-                ctx.arc(eyeX, eyeY, 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // 7. Рисуем Руку / Рукав рубашки (Светло-серый, поверх тела)
-            ctx.strokeStyle = colors.arm;
-            ctx.lineWidth = 16;
-            ctx.beginPath();
-            ctx.moveTo(shoulderX, shoulderY);
-            ctx.lineTo(elbowX, elbowY);
-            ctx.lineTo(wristX, wristY);
-            ctx.stroke();
-
-            // Тень под рукавом для объема
-            ctx.strokeStyle = 'rgba(0,0,0,0.05)';
-            ctx.lineWidth = 16;
-            ctx.beginPath();
-            ctx.moveTo(shoulderX, shoulderY+2);
-            ctx.lineTo(elbowX, elbowY+2);
-            ctx.lineTo(wristX, wristY+2);
-            ctx.stroke();
-
-            // 8. Рисуем Кисть руки (Кожа)
-            ctx.fillStyle = colors.skin;
-            ctx.beginPath();
-            // Делаем овал для кисти
-            ctx.ellipse(wristX + 4 * Math.cos(toRad(state.lArm)), 
-                        wristY + 4 * Math.sin(toRad(state.lArm)), 
-                        7, 4, toRad(state.lArm), 0, Math.PI * 2);
-            ctx.fill();
+window.addEventListener('scroll', () => {
+    const stepWrappers = document.querySelectorAll('.step-card-wrapper');
+    let activeStep = null;
+    
+    stepWrappers.forEach(step => {
+        const rect = step.getBoundingClientRect();
+        // Переключает позу, когда карточка доходит до середины экрана
+        if (rect.top < window.innerHeight * 0.55) {
+            activeStep = step;
         }
+    });
 
-        function animate(timestamp) {
-            if (!initialTime) initialTime = timestamp;
-            
-            let t = (timestamp - initialTime) % totalDuration;
-            
-            let currentSegment = timeLine.find(seg => t >= seg.start && t < seg.end) || timeLine[timeLine.length - 1];
+    if (activeStep) {
+        const newPosture = activeStep.getAttribute('data-posture');
+        targetAngles = poses[newPosture];
+        statusEl.textContent = activeStep.getAttribute('data-label');
+    } else {
+        targetAngles = poses['qiyam'];
+        statusEl.textContent = 'Кыям';
+    }
+}, { passive: true });
 
-            let rawProgress = (t - currentSegment.start) / (currentSegment.end - currentSegment.start);
-            let progress = easeInOutQuad(rawProgress);
+window.dispatchEvent(new Event('scroll'));
 
-            let currentState = {};
-            for (let key in currentSegment.startAngles) {
-                let start = currentSegment.startAngles[key];
-                let end = currentSegment.endAngles[key] !== undefined ? currentSegment.endAngles[key] : start;
-                
-                // Исправление бага с интерполяцией углов, чтобы рука не крутилась через всю ось
-                if (key === 'lArm' || key === 'uArm') {
-                    let diff = end - start;
-                    while (diff < -180) diff += 360;
-                    while (diff > 180) diff -= 360;
-                    currentState[key] = start + diff * progress;
-                } else {
-                    currentState[key] = lerp(start, end, progress);
-                }
-            }
-
-            // Обновление UI текста
-            if(currentSegment.isTransition && !statusText.innerText.includes("...")) {
-                 statusText.innerText = currentSegment.name;
-            } else if (!currentSegment.isTransition && statusText.innerText !== currentSegment.name) {
-                 statusText.innerText = currentSegment.name;
-            }
-
-            drawSkeleton(currentState);
-
-            animationId = requestAnimationFrame(animate);
-        }
-
-        animationId = requestAnimationFrame(animate);
-
-        document.getElementById('restartBtn').addEventListener('click', () => {
-            initialTime = null; // Сброс таймера начинает цикл заново
-        });
-
-    </script>
+</script>
 </body>
 </html>
